@@ -101,3 +101,20 @@ Verificacion despues de cada cambio: `npm run test`, `npm run build` (frontend) 
 - La auditoria se hizo con tres subagentes en paralelo; dos fallaron por cuota (error 429) y solo termino el de calificacion/reportes. Faltan por auditar a fondo: **carga de padron CEPREUNA y archivos .dat** (normalizacion de tildes en areas, ceros a la izquierda en DNI, multiples .dat por aula) y **backend** (bulk_create en SQLite, bloqueos, aislamiento `created_by`, longitudes de campos).
 - JWT: access token de 8 h y refresh de 30 dias (`settings.py:189-195`); falta confirmar si el frontend refresca solo el token.
 - Padron oficial de referencia (julio 2026): 5,555 inscritos, 44 programas; Sociales 2,550, Ingenierias 1,619, Biomedicas 1,386.
+
+## 7. Estado al 2026-12-10
+
+Corregido y subido a `main` (detalle en `docs/changelog/2026-12-10-*.md`):
+
+| Punto | Estado |
+|---|---|
+| 3.1 Limite de 2.5 MB | **Descartado.** DRF lee el JSON del stream y el limite no aplica; las pruebas con 5,555 inscritos y 6,000 resultados lo confirman. Igual se aligero el historial (~63 MB a ~2.6 MB). |
+| 3.1 Padron sin aviso en pantalla | Corregido: aviso de error al leer o guardar cualquier dato operativo. |
+| 3.2 Vista previa de hojas sin alumno | Corregido: area del alumno sugerido, excepciones aplicadas y ranking de su area. |
+| 1. Alumnos sin area | Aviso en el preflight con sus DNI (advertencia, no bloqueo). Siguen sin aparecer en resultados si no se corrige el padron. |
+| 15. "Deshacer" oculto | Corregido: visible siempre que la correccion este confirmada. |
+| 24. PDF sin excepciones | Corregido: tabla de excepciones aplicadas en los PDF del area y de todo el simulacro. |
+| 25. Detalle sin marca de DNI corregido | Corregido en pantalla y en el PDF individual. |
+| 27. Exportar con filtro recortaba el reporte | Corregido: Excel y PDF del area siempre completos. |
+
+Sigue pendiente: hallazgos 2 a 14, 16 a 23, 26 y 28 a 30, y la auditoria de la carga del padron, los `.dat` y el backend (seccion 6). Los que mas afectan la operacion del simulacro: 5 (empates), 17 (correcciones y excepciones de procesos anteriores), 18 (sobrescribir un proceso reabierto) y 4 ("Limpiar resultados" cambia el modo). El ensayo con datos reales esta en `docs/ensayo-simulacro-cepreuna.md`.
