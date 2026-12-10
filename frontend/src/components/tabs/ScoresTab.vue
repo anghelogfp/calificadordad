@@ -270,10 +270,13 @@ function closeDetail() {
 }
 
 // ── Export ───────────────────────────────────────────────────────────────────
+// Los reportes salen siempre con el área completa: la búsqueda y los filtros de
+// programa o estado solo cambian lo que se ve en pantalla, no el reporte oficial.
+const exportRows = () => calification.calificationResults || []
 
 function handleExportExcel() {
   props.exporter.exportScoresToExcel(
-    localFilteredResults.value,
+    exportRows(),
     props.convocatoriaName,
     {
       processType: calification.activeProcess?.type ?? 'simulacro',
@@ -305,7 +308,7 @@ function handleExportReview({ orphanRows = [] } = {}) {
 
 function handleExportPdf() {
   props.exporter.exportScoresToPdf(
-    localFilteredResults.value,
+    exportRows(),
     { statsByArea: props.dashboard.statsByArea.value },
     props.convocatoriaName,
     {
@@ -328,7 +331,7 @@ function handleExportAllSimulacroPdf() {
 
 function handleExportIngresantesPdf() {
   props.exporter.exportIngresantesPdf(
-    localFilteredResults.value,
+    exportRows(),
     { statsByArea: props.dashboard.statsByArea.value },
     props.convocatoriaName,
     calification.activeProcess?.type ?? 'simulacro'

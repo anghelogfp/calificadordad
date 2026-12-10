@@ -152,6 +152,26 @@ describe('ScoresTab', () => {
     expect(exporter.exportScoresToExcel).not.toHaveBeenCalled()
   })
 
+  it('exporta el área completa aunque haya búsqueda y filtro de programa activos', async () => {
+    const row = (dni, programa, position) => ({
+      id: dni, position, dni, paterno: 'P', materno: 'M', nombres: 'N', programa, score: 100 - position, isIngresante: false,
+    })
+    const all = [row('11111111', 'Civil', 1), row('22222222', 'Sistemas', 2), row('33333333', 'Civil', 3)]
+    const wrapper = mountScoresTab(makeCalification({
+      calificationResults: all,
+      calificationFilteredResults: [all[0]],
+      calificationSearch: '11111111',
+    }))
+    const exporter = wrapper.vm.$props.exporter
+    await wrapper.find('select[aria-label="Filtrar por programa"]').setValue('Civil')
+
+    await wrapper.findAll('button').find(b => b.text() === 'Exportar Excel área actual').trigger('click')
+    await wrapper.findAll('button').find(b => b.text() === 'Exportar PDF área actual').trigger('click')
+
+    expect(exporter.exportScoresToExcel.mock.calls[0][0].map(r => r.dni)).toEqual(['11111111', '22222222', '33333333'])
+    expect(exporter.exportScoresToPdf.mock.calls[0][0].map(r => r.dni)).toEqual(['11111111', '22222222', '33333333'])
+  })
+
   it('muestra las huellas SHA-256 del cálculo en los detalles técnicos', () => {
     const wrapper = mountScoresTab()
     const details = wrapper.find('.calculation-details').text()
