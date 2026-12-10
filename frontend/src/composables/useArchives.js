@@ -8,6 +8,7 @@ import {
 } from '@/constants'
 import { generateId, normalize, normalizeAreaStrict, stripDigits } from '@/utils/helpers'
 import { apiFetch } from '@/utils/apiFetch'
+import { httpError, notifyApiLoadError, notifyApiSaveError } from '@/utils/apiSyncNotice'
 import { loadExcelDeps, loadExcelExportDeps } from '@/utils/exportLoaders'
 
 const AREA_BY_EXAM_ID = Object.freeze({
@@ -241,7 +242,7 @@ export function useArchives(areaNames) {
         tableState.setRows([])
       }
     } catch (error) {
-      console.warn('[archives] API no disponible, manteniendo estado local en memoria:', error)
+      notifyApiLoadError('el padrón', error, 'archives')
       apiReady.value = false
     } finally {
       apiLoading.value = false
@@ -256,9 +257,9 @@ export function useArchives(areaNames) {
         method: 'POST',
         body: JSON.stringify({ rows: tableState.rows.value }),
       })
-      if (!res.ok) throw new Error('No se pudo guardar el padrón.')
+      if (!res.ok) throw httpError(res)
     } catch (error) {
-      console.warn('[archives] No se pudo sincronizar con API:', error)
+      notifyApiSaveError('el padrón', error, 'archives')
     } finally {
       apiSyncing.value = false
     }

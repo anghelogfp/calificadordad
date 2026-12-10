@@ -15,5 +15,6 @@ Registro de cambios por fecha. Cada entrada explica el problema, la causa, los c
 | 2026-10-22 | [Excepciones de preguntas](2026-10-22-excepciones-de-preguntas.md) | Anulacion y varias respuestas validas; funcion unica de puntaje. |
 | 2026-10-22 | [Filtro DNI sin alumno](2026-10-22-filtro-dni-sin-alumno.md) | Ubicar en los pasos 2 y 3 las fichas sin alumno, con pista de quien podria ser. |
 | 2026-12-10 | [Historial y padron con volumen CEPREUNA](2026-12-10-historial-volumen-cepreuna.md) | El historial envia solo lo que guarda el backend (~63 MB a ~2.6 MB); pruebas con 5,555 inscritos. |
+| 2026-12-10 | [Avisos de guardado en el servidor](2026-12-10-avisos-guardado-servidor.md) | Error visible cuando padron, identificadores, respuestas, claves, configuracion, correcciones o excepciones no se leen o guardan. |
 
 Otros documentos nacidos de este trabajo: [Reglas de calificacion](../reglas-de-calificacion.md) y [Integracion de ramas](../integracion-ramas.md).

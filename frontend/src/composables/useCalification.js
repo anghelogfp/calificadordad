@@ -2,6 +2,7 @@ import { ref, shallowRef, computed, watch } from 'vue'
 import { useStorage, watchDebounced } from '@vueuse/core'
 import { STORAGE_KEYS, ANSWER_KEY_AREAS, DEFAULT_DAT_FORMAT } from '@/constants'
 import { apiFetch } from '@/utils/apiFetch'
+import { httpError, notifyApiLoadError, notifyApiSaveError } from '@/utils/apiSyncNotice'
 import { buildProcessPayload } from '@/utils/processPayload'
 import { useToast } from '@/composables/useToast'
 import {
@@ -173,7 +174,7 @@ export function useCalification(
         calificationConfigStorage.value = {}
       }
     } catch (error) {
-      console.warn('[calification] API no disponible para configuración, manteniendo estado local en memoria:', error)
+      notifyApiLoadError('la configuración de calificación', error, 'calification')
       calificationConfigApiReady.value = false
     } finally {
       calificationConfigApiLoading.value = false
@@ -196,9 +197,9 @@ export function useCalification(
         method: 'POST',
         body: JSON.stringify({ configs }),
       })
-      if (!res.ok) throw new Error('No se pudo guardar la configuración de calificación.')
+      if (!res.ok) throw httpError(res)
     } catch (error) {
-      console.warn('[calification] No se pudo sincronizar configuración:', error)
+      notifyApiSaveError('la configuración de calificación', error, 'calification')
     } finally {
       calificationConfigApiSyncing.value = false
     }
@@ -538,9 +539,11 @@ export function useCalification(
   async function loadDniCorrections() {
     try {
       const res = await apiFetch('/correcciones-dni/')
-      if (res.ok) dniCorrections.value = await res.json()
+      if (!res.ok) throw httpError(res)
+      dniCorrections.value = await res.json()
     } catch (error) {
-      console.warn('[calification] No se pudieron cargar las correcciones de DNI:', error)
+      notifyApiLoadError('las correcciones de DNI', error, 'calification',
+        'No califiques hasta recargar la página: el cálculo no las aplicaría.')
     }
   }
 
@@ -558,9 +561,11 @@ export function useCalification(
   async function loadQuestionExceptions() {
     try {
       const res = await apiFetch('/excepciones-pregunta/')
-      if (res.ok) questionExceptions.value = await res.json()
+      if (!res.ok) throw httpError(res)
+      questionExceptions.value = await res.json()
     } catch (error) {
-      console.warn('[calification] No se pudieron cargar las excepciones de pregunta:', error)
+      notifyApiLoadError('las excepciones de pregunta', error, 'calification',
+        'No califiques hasta recargar la página: el cálculo no aplicaría las preguntas anuladas.')
     }
   }
 
@@ -946,7 +951,7 @@ export function useCalification(
       })
       if (!res.ok) throw new Error()
     } catch {
-      showToast('No se pudo guardar el proceso en el historial. Intenta desde el botón "Guardar".', 'warning', 5000)
+      showToast('No se pudo guardar el proceso en el historial. Intenta desde el botón "Guardar".', 'error', 12000)
     }
   }
 

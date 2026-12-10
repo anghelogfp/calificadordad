@@ -11,6 +11,7 @@ import {
 } from '@/utils/parsers'
 import { computeFileSha256 } from '@/utils/cryptoHash'
 import { apiFetch } from '@/utils/apiFetch'
+import { httpError, notifyApiLoadError, notifyApiSaveError } from '@/utils/apiSyncNotice'
 
 export { createIdentifierRow, buildIdentifierObservation }
 
@@ -150,7 +151,7 @@ export function useIdentifiers(formatConfig) {
         sources.value = []
       }
     } catch (error) {
-      console.warn('[identifiers] API no disponible, manteniendo estado local en memoria:', error)
+      notifyApiLoadError('los identificadores', error, 'identifiers')
       apiReady.value = false
     } finally {
       apiLoading.value = false
@@ -168,9 +169,9 @@ export function useIdentifiers(formatConfig) {
           sources: sources.value,
         }),
       })
-      if (!res.ok) throw new Error('No se pudieron guardar los identificadores.')
+      if (!res.ok) throw httpError(res)
     } catch (error) {
-      console.warn('[identifiers] No se pudo sincronizar con API:', error)
+      notifyApiSaveError('los identificadores', error, 'identifiers')
     } finally {
       apiSyncing.value = false
     }

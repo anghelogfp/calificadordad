@@ -16,6 +16,7 @@ import {
 } from '@/utils/parsers'
 import { computeFileSha256 } from '@/utils/cryptoHash'
 import { apiFetch } from '@/utils/apiFetch'
+import { httpError, notifyApiLoadError, notifyApiSaveError } from '@/utils/apiSyncNotice'
 
 export { createResponseRow, buildResponseObservation }
 
@@ -218,7 +219,7 @@ export function useResponses(identifierLookup, identifierLookupByLitho, formatCo
         sources.value = []
       }
     } catch (error) {
-      console.warn('[responses] API no disponible, manteniendo estado local en memoria:', error)
+      notifyApiLoadError('las respuestas', error, 'responses')
       apiReady.value = false
     } finally {
       apiLoading.value = false
@@ -254,10 +255,10 @@ export function useResponses(identifierLookup, identifierLookupByLitho, formatCo
           sources: sources.value,
         }),
       })
-      if (!res.ok) throw new Error('No se pudieron guardar las respuestas.')
+      if (!res.ok) throw httpError(res)
       await verifyStoredResponses()
     } catch (error) {
-      console.warn('[responses] No se pudo sincronizar con API:', error)
+      notifyApiSaveError('las respuestas', error, 'responses')
     } finally {
       apiSyncing.value = false
     }

@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { apiFetch } from '@/utils/apiFetch'
+import { httpError, notifyApiLoadError, notifyApiSaveError } from '@/utils/apiSyncNotice'
 
 /**
  * Composable para gestionar vacantes por programa de estudios.
@@ -31,7 +32,7 @@ export function useVacantesPrograma() {
         vacantesPrograma.value = {}
       }
     } catch (error) {
-      console.warn('[vacantesPrograma] API no disponible, manteniendo estado local en memoria:', error)
+      notifyApiLoadError('las vacantes por programa', error, 'vacantesPrograma')
       apiReady.value = false
     } finally {
       apiLoading.value = false
@@ -46,9 +47,9 @@ export function useVacantesPrograma() {
         method: 'POST',
         body: JSON.stringify({ vacantes: vacantesPrograma.value || {} }),
       })
-      if (!res.ok) throw new Error('No se pudieron guardar las vacantes.')
+      if (!res.ok) throw httpError(res)
     } catch (error) {
-      console.warn('[vacantesPrograma] No se pudo sincronizar con API:', error)
+      notifyApiSaveError('las vacantes por programa', error, 'vacantesPrograma')
     } finally {
       apiSyncing.value = false
     }

@@ -20,6 +20,7 @@ import {
   inferResponseLayout,
 } from '@/utils/parsers'
 import { apiFetch } from '@/utils/apiFetch'
+import { httpError, notifyApiLoadError, notifyApiSaveError } from '@/utils/apiSyncNotice'
 import { computeFileSha256 } from '@/utils/cryptoHash'
 
 function summarizeObservations(rows) {
@@ -241,7 +242,7 @@ export function useAnswerKeys(archiveRows, areaNames, formatConfig) {
         sources.value = []
       }
     } catch (error) {
-      console.warn('[answerKeys] API no disponible, manteniendo estado local en memoria:', error)
+      notifyApiLoadError('las claves', error, 'answerKeys')
       apiReady.value = false
     } finally {
       apiLoading.value = false
@@ -259,9 +260,9 @@ export function useAnswerKeys(archiveRows, areaNames, formatConfig) {
           sources: sources.value,
         }),
       })
-      if (!res.ok) throw new Error('No se pudieron guardar las claves.')
+      if (!res.ok) throw httpError(res)
     } catch (error) {
-      console.warn('[answerKeys] No se pudo sincronizar con API:', error)
+      notifyApiSaveError('las claves', error, 'answerKeys')
     } finally {
       apiSyncing.value = false
     }
