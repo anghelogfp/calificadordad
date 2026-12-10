@@ -97,6 +97,8 @@ En convocatoria real, `0` vacantes significa que el programa no tiene cupos y no
 
 En las tablas de Respuestas y Claves tambien existe una vista de cartilla en modal para revisar la cadena cargada antes de seguir con el proceso.
 
+Antes de un simulacro con el padron completo, seguir el ensayo de `docs/ensayo-simulacro-cepreuna.md`.
+
 ## Padron Excel
 
 El Paso 1 lee la primera hoja del `.xlsx` y usa la primera fila como encabezados. Las columnas pueden venir en distinto orden.
