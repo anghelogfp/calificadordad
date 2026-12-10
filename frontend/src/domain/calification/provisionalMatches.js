@@ -62,6 +62,11 @@ function rankAmong(officialScores, score) {
  * @param {number[]} [input.officialScores] - Puntajes ya calificados, para estimar la posición
  * @param {{ litho: string, correctedDni: string }[]} [input.confirmedCorrections] - Correcciones ya confirmadas.
  *   Siguen fuera del ranking oficial: se muestran aparte con estado 'confirmed'.
+ * @param {(candidate: object) => ({ area?: string, scoreParams?: object, officialScores?: number[], error?: string })} [input.resolveScoring]
+ *   Parámetros por alumno sugerido. En el simulacro por áreas cada alumno se califica con la
+ *   plantilla, valores y excepciones de SU área y se compara con el ranking de esa área.
+ *   Si devuelve `error`, la sugerencia queda 'not-scored' con ese mensaje.
+ *   Sin esta función se usan `scoreParams` y `officialScores` para todos.
  * @param {Function} [input.calculate]
  */
 export function buildProvisionalPreview({
@@ -70,6 +75,7 @@ export function buildProvisionalPreview({
   scoreParams,
   officialScores = [],
   confirmedCorrections = [],
+  resolveScoring = null,
   calculate = calculateAreaResults,
 }) {
   const orphans = findOrphanResponses(responsesRows, archiveRows)
@@ -106,6 +112,9 @@ export function buildProvisionalPreview({
         materno: candidate.materno || '',
         nombres: candidate.nombres || '',
         programa: candidate.programa || '',
+        area: candidate.area || '',
+        // Una corrección confirmada siempre se puede deshacer, aunque hoy no se pueda calcular.
+        confirmed: Boolean(confirmedDni),
         status: 'ok',
         provisionalScore: null,
         wouldRank: null,
@@ -121,10 +130,20 @@ export function buildProvisionalPreview({
         return suggestion
       }
 
+      const scoring = resolveScoring
+        ? resolveScoring(candidate)
+        : { scoreParams, officialScores }
+      if (scoring?.area) suggestion.area = scoring.area
+      if (!scoring || scoring.error) {
+        suggestion.status = 'not-scored'
+        suggestion.error = scoring?.error || 'No hay parámetros de calificación para este alumno.'
+        return suggestion
+      }
+
       try {
         const linked = { ...response, dni }
         const { results } = calculate({
-          ...scoreParams,
+          ...scoring.scoreParams,
           archiveRows: [candidate],
           responsesRows: [linked],
           responsesByDni: new Map([[dni, [linked]]]),
@@ -132,7 +151,7 @@ export function buildProvisionalPreview({
         const score = results[0]?.score
         if (Number.isFinite(score)) {
           suggestion.provisionalScore = score
-          suggestion.wouldRank = rankAmong(officialScores, score)
+          suggestion.wouldRank = rankAmong(scoring.officialScores || [], score)
           if (confirmedDni) suggestion.status = 'confirmed'
         } else {
           suggestion.status = 'not-scored'

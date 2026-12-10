@@ -216,6 +216,34 @@ describe('ReviewPanel', () => {
 
       expect(undoCorrection).toHaveBeenCalledWith('000910')
     })
+
+    it('una hoja confirmada que hoy no se puede calcular muestra el motivo y sigue permitiendo deshacer', async () => {
+      const brokenPreview = {
+        rows: [{
+          litho: '000910', aula: '101', dniRead: '63735500', reason: 'not-in-padron',
+          suggestions: [{
+            dni: '63737500', paterno: 'SUCAPUCA', materno: 'C', nombres: 'L', area: 'Biomédicas',
+            confirmed: true, status: 'not-scored', error: 'El área Biomédicas aún no está calificada.',
+            provisionalScore: null, wouldRank: null,
+          }],
+        }],
+        summary: { orphanSheets: 1, confirmed: 1 },
+      }
+      const { wrapper, undoCorrection } = await openPanel({
+        buildPreview: () => brokenPreview,
+        noCalificados: [],
+        orphanSheetCount: 0,
+        confirmedCount: 1,
+      })
+
+      expect(wrapper.text()).toContain('63737500 · Biomédicas')
+      expect(wrapper.text()).toContain('No se pudo calcular: El área Biomédicas aún no está calificada.')
+
+      await wrapper.find('.act').trigger('click')
+      await flushPromises()
+
+      expect(undoCorrection).toHaveBeenCalledWith('000910')
+    })
   })
 
   it('si todo está confirmado sigue disponible para deshacer y ya no pide acción', async () => {

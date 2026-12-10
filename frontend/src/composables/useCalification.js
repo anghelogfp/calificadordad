@@ -528,11 +528,6 @@ export function useCalification(
     })
   }
 
-  /**
-   * Vista previa de hojas sin alumno en el padrón: qué puntaje tendrían si el DNI
-   * sugerido fuera el correcto. No guarda ni cambia ningún resultado.
-   * Usa la misma plantilla y valores con los que se calificó el área mostrada.
-   */
   // ── Correcciones de DNI confirmadas ──────────────────────────────────────────
   const dniCorrections = ref([])
 
@@ -733,19 +728,23 @@ export function useCalification(
     }
   }
 
-  function previewProvisionalMatches() {
-    const summary = calificationSummary.value
-    if (!summary) return null
+  /**
+   * Parámetros de cálculo de un área ya calificada: los mismos con los que se calculó
+   * (plantilla y valores de su resumen) y las excepciones de pregunta vigentes.
+   */
+  function scoringForCalifiedArea(areaKey) {
+    const areaData = activeProcess.value.areas?.[areaKey]
+    const summary = areaData?.summary
+    if (!summary) return { area: areaKey, error: `El área ${areaKey} aún no está calificada.` }
     const plantilla = ponderationsComposable.getPlantillaById(summary.plantillaId)
-    if (!plantilla) return null
-
-    return buildProvisionalPreview({
-      archiveRows: archiveRows.value,
-      responsesRows: responsesRows.value,
-      officialScores: calificationResults.value.map((row) => row.score),
-      confirmedCorrections: confirmedCorrectionsForCalc(),
+    if (!plantilla) {
+      return { area: areaKey, error: `No se encontró la plantilla "${summary.plantillaName || ''}" del área ${areaKey}.` }
+    }
+    return {
+      area: areaKey,
+      officialScores: (areaData.results || []).map((row) => row.score),
       scoreParams: {
-        area: summary.area,
+        area: summary.area || areaKey,
         plantilla,
         correctValue: summary.correctValue,
         incorrectValue: summary.incorrectValue,
@@ -758,6 +757,35 @@ export function useCalification(
         answerKeyFallbackByArea: answerKeyFallbackByArea?.value,
         areaList: effectiveAreaNames.value,
         vacantesPrograma: vacantesPrograma?.value,
+        questionExceptions: questionExceptions.value,
+      },
+    }
+  }
+
+  /**
+   * Vista previa de hojas sin alumno en el padrón: qué puntaje tendrían si el DNI
+   * sugerido fuera el correcto. No guarda ni cambia ningún resultado.
+   * Cada alumno sugerido se califica con la configuración de SU área (en el simulacro
+   * general, la única) y su posición se estima contra el ranking de esa área.
+   */
+  function previewProvisionalMatches() {
+    const displayed = calificationDisplayArea.value
+    if (!displayed || !activeProcess.value.areas?.[displayed]) return null
+    const cache = new Map()
+    const scoringFor = (areaKey) => {
+      if (!cache.has(areaKey)) cache.set(areaKey, scoringForCalifiedArea(areaKey))
+      return cache.get(areaKey)
+    }
+
+    return buildProvisionalPreview({
+      archiveRows: archiveRows.value,
+      responsesRows: responsesRows.value,
+      confirmedCorrections: confirmedCorrectionsForCalc(),
+      resolveScoring: (candidate) => {
+        if (isGeneralSimulacro.value) return scoringFor(displayed)
+        // Alumno sin área en el padrón: se usa el área mostrada (el cálculo lo trata como sin asignar).
+        if (!String(candidate.area || '').trim()) return scoringFor(displayed)
+        return scoringFor(normalizeArea(candidate.area, effectiveAreaNames.value))
       },
     })
   }

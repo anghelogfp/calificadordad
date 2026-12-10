@@ -31,6 +31,18 @@ const STATUS_LABELS = {
   'not-scored': 'No se pudo calcular',
 }
 
+/** Corrección ya confirmada: se puede deshacer aunque hoy no se pueda calcular. */
+function isConfirmed(suggestion) {
+  return Boolean(suggestion.confirmed) || suggestion.status === 'confirmed'
+}
+
+function statusText(suggestion) {
+  let text = STATUS_LABELS[suggestion.status]
+  if (suggestion.conflictWith?.length) text += ` (${suggestion.conflictWith.join(', ')})`
+  if (suggestion.error) text += `: ${suggestion.error}`
+  return text
+}
+
 function fullName(person) {
   return [person.paterno, person.materno, person.nombres].filter(Boolean).join(' ')
 }
@@ -111,12 +123,9 @@ function formatScore(value) {
               <td class="mono">{{ row.dniRead || '—' }}<span class="sub">{{ REASON_LABELS[row.reason] }}</span></td>
               <td>
                 {{ fullName(suggestion) || '—' }}
-                <span class="sub mono">{{ suggestion.dni }}</span>
-                <span v-if="suggestion.status === 'confirmed'" class="ok-flag">Confirmado · incluido en el ranking</span>
-                <span v-if="STATUS_LABELS[suggestion.status]" class="flag">
-                  {{ STATUS_LABELS[suggestion.status] }}
-                  <template v-if="suggestion.conflictWith"> ({{ suggestion.conflictWith.join(', ') }})</template>
-                </span>
+                <span class="sub mono">{{ suggestion.dni }}<template v-if="suggestion.area"> · {{ suggestion.area }}</template></span>
+                <span v-if="isConfirmed(suggestion)" class="ok-flag">Confirmado · incluido en el ranking</span>
+                <span v-if="STATUS_LABELS[suggestion.status]" class="flag">{{ statusText(suggestion) }}</span>
               </td>
               <td class="num">
                 <span v-if="suggestion.status === 'ok' || suggestion.status === 'confirmed'" class="score">
@@ -139,7 +148,7 @@ function formatScore(value) {
                   <button v-else type="button" class="act" :disabled="busy" @click="askConfirm(row.litho, suggestion.dni)">Confirmar</button>
                 </template>
                 <button
-                  v-else-if="suggestion.status === 'confirmed'"
+                  v-else-if="isConfirmed(suggestion)"
                   type="button"
                   class="act"
                   :disabled="busy"

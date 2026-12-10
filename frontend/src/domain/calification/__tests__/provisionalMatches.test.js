@@ -6,6 +6,8 @@ import {
   suggestCandidatesForDni,
 } from '../provisionalMatches'
 import { calculateAreaResults } from '../calculateResults'
+import { keyFingerprint } from '../questionExceptions'
+import { EXCEPTION_TYPES } from '../scoreAnswerSheet'
 
 const KEY = 'A'.repeat(60)
 
@@ -212,5 +214,107 @@ describe('buildProvisionalPreview', () => {
       expect(summary.confirmed).toBe(0)
       expect(rows[0].suggestions[0].status).toBe('ok')
     })
+  })
+})
+
+describe('buildProvisionalPreview en simulacro por áreas', () => {
+  const AREAS = ['Biomédicas', 'Sociales', 'Ingeniería']
+  const KEY_SOC = 'A'.repeat(60)
+  const KEY_ING = 'B'.repeat(60)
+  const plantilla = {
+    id: 'tpl', name: 'Plantilla', questionTotal: 60,
+    items: [{ subject: 'General', questionCount: 60, ponderation: 1 }],
+  }
+  const answerKeyRows = [
+    { area: 'Sociales', tipo: 'P', answers: KEY_SOC },
+    { area: 'Ingeniería', tipo: 'P', answers: KEY_ING },
+  ]
+  const areaParams = (area, questionExceptions = []) => ({
+    area,
+    plantilla,
+    correctValue: 10,
+    incorrectValue: 0,
+    blankValue: 2,
+    processType: 'simulacro',
+    simulacroScope: 'areas',
+    answersLength: 60,
+    answerKeyRows,
+    answerKeyLookupByAreaTipo: new Map(answerKeyRows.map((k) => [`${k.area}|P`, k])),
+    answerKeyFallbackByArea: new Map(),
+    areaList: AREAS,
+    vacantesPrograma: {},
+    questionExceptions,
+  })
+  const official = {
+    Sociales: [600, 590, 580],
+    Ingeniería: [605, 500],
+  }
+  const byArea = (exceptions = {}) => (candidateRow) => ({
+    area: candidateRow.area,
+    scoreParams: areaParams(candidateRow.area, exceptions[candidateRow.area] || []),
+    officialScores: official[candidateRow.area],
+  })
+  const alumno = (dni, area) => ({ dni, paterno: 'P', materno: 'M', nombres: 'N', area, programa: 'Prog' })
+
+  it('califica al alumno sugerido con la clave y el ranking de SU área, no la del área mostrada', () => {
+    const preview = buildProvisionalPreview({
+      archiveRows: [alumno('63737500', 'Ingeniería'), alumno('11111111', 'Sociales')],
+      responsesRows: [sheet('11111111', '1', KEY_SOC), sheet('63735500', '2', KEY_ING)],
+      resolveScoring: byArea(),
+    })
+
+    const suggestion = preview.rows[0].suggestions[0]
+    expect(suggestion).toMatchObject({ dni: '63737500', area: 'Ingeniería', status: 'ok', provisionalScore: 600 })
+    expect(suggestion.wouldRank).toBe(2)
+  })
+
+  it('con los parámetros fijos del área mostrada el motor no encuentra al alumno de otra área', () => {
+    const preview = buildProvisionalPreview({
+      archiveRows: [alumno('63737500', 'Ingeniería'), alumno('11111111', 'Sociales')],
+      responsesRows: [sheet('11111111', '1', KEY_SOC), sheet('63735500', '2', KEY_ING)],
+      scoreParams: areaParams('Sociales'),
+    })
+    expect(preview.rows[0].suggestions[0].status).toBe('not-scored')
+  })
+
+  it('aplica las excepciones de pregunta del área del alumno', () => {
+    const answers = 'C' + KEY_ING.slice(1)
+    const exceptions = {
+      Ingeniería: [{
+        id: 1, area: 'Ingeniería', tipo: 'P', questionNumber: 1, type: EXCEPTION_TYPES.AWARD,
+        validAnswers: '', reason: 'Anulada', documentRef: 'Acta', keySha256: keyFingerprint(KEY_ING),
+      }],
+    }
+    const input = {
+      archiveRows: [alumno('63737500', 'Ingeniería')],
+      responsesRows: [sheet('63735500', '2', answers)],
+    }
+
+    const sin = buildProvisionalPreview({ ...input, resolveScoring: byArea() })
+    const con = buildProvisionalPreview({ ...input, resolveScoring: byArea(exceptions) })
+
+    expect(sin.rows[0].suggestions[0].provisionalScore).toBe(590)
+    expect(con.rows[0].suggestions[0].provisionalScore).toBe(600)
+  })
+
+  it('si el área del alumno no se puede calcular, lo dice sin romper la vista previa', () => {
+    const preview = buildProvisionalPreview({
+      archiveRows: [alumno('63737500', 'Biomédicas')],
+      responsesRows: [sheet('63735500', '2', KEY_ING)],
+      resolveScoring: (c) => ({ area: c.area, error: `El área ${c.area} aún no está calificada.` }),
+    })
+    expect(preview.rows[0].suggestions[0]).toMatchObject({
+      status: 'not-scored', area: 'Biomédicas', error: 'El área Biomédicas aún no está calificada.', confirmed: false,
+    })
+  })
+
+  it('una corrección confirmada se puede deshacer aunque hoy no se pueda calcular', () => {
+    const preview = buildProvisionalPreview({
+      archiveRows: [alumno('63737500', 'Biomédicas')],
+      responsesRows: [sheet('63735500', '2', KEY_ING)],
+      confirmedCorrections: [{ litho: '2', correctedDni: '63737500', originalDni: '63735500' }],
+      resolveScoring: (c) => ({ area: c.area, error: 'Sin calificar' }),
+    })
+    expect(preview.rows[0].suggestions[0]).toMatchObject({ status: 'not-scored', confirmed: true })
   })
 })
