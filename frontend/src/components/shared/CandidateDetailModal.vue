@@ -227,7 +227,7 @@ async function exportPdf() {
 
   // Campos en 2 columnas
   const infoFields = [
-    ['DNI',      c.dni      || '-'],
+    ['DNI',      c.dni ? (c.dniCorregido ? `${c.dni} (corregido)` : c.dni) : '-'],
     ['N Litho',  c.litho    || '-'],
     ['Aula',     c.aula     || '-'],
     ['Tipo',     c.tipo     || '-'],
@@ -459,6 +459,9 @@ async function exportPdf() {
               <div class="cdm-field">
                 <span class="cdm-field__label">DNI</span>
                 <span class="cdm-field__value mono">{{ candidate.dni || '—' }}</span>
+                <span v-if="candidate.dniCorregido" class="cdm-field__note">
+                  Corregido · la hoja decía {{ candidate.dniOriginal || 'sin DNI' }}
+                </span>
               </div>
               <div class="cdm-field">
                 <span class="cdm-field__label">Litho</span>
@@ -760,6 +763,7 @@ async function exportPdf() {
 }
 .cdm-field__value { font-size: 0.82rem; font-weight: 700; }
 .cdm-field__value.mono { font-family: 'Cascadia Code', Consolas, monospace; }
+.cdm-field__note { font-size: 0.68rem; font-weight: 600; color: #92400e; }
 .cdm-field__value.na   { opacity: 0.3; font-style: italic; font-weight: 400; font-size: 0.75rem; }
 
 /* Pie de tarjeta */

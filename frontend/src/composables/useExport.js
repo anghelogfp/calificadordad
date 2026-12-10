@@ -165,6 +165,51 @@ export function useExport() {
     sheet.getColumn(2).alignment = { horizontal: 'center' }
   }
 
+  const EXCEPTION_TYPE_LABELS = {
+    ANULADA_OTORGAR: 'Anulada: el punto es para todos',
+    ANULADA_EXCLUIR: 'Anulada: no cuenta para nadie',
+    CLAVE_MULTIPLE: 'Varias respuestas válidas',
+  }
+
+  /**
+   * Tabla de excepciones de pregunta APLICADAS en el cálculo, debajo del ranking de un área.
+   * Sin excepciones aplicadas no dibuja nada.
+   */
+  function drawAppliedExceptionsPdf(doc, autoTable, exceptions = []) {
+    const applied = (exceptions || []).filter((item) => item.status === 'applied')
+    if (!applied.length) return
+    const pageH = doc.internal.pageSize.getHeight()
+    let y = (doc.lastAutoTable?.finalY ?? 40) + 8
+    if (y > pageH - 40) {
+      doc.addPage()
+      y = 20
+    }
+    doc.setFontSize(9)
+    doc.setFont(undefined, 'bold')
+    doc.setTextColor(146, 64, 14)
+    doc.text(`Excepciones de pregunta aplicadas (${applied.length})`, 10, y)
+    doc.setFont(undefined, 'normal')
+    autoTable(doc, {
+      startY: y + 3,
+      head: [['Pregunta', 'Clave', 'Decisión', 'Motivo', 'Sustento']],
+      body: [...applied]
+        .sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber))
+        .map((item) => [
+          item.questionNumber,
+          `${item.area ? displayAreaName(item.area) : 'General'}${item.tipo ? ` ${item.tipo}` : ''}`,
+          EXCEPTION_TYPE_LABELS[item.type] === undefined
+            ? item.type
+            : `${EXCEPTION_TYPE_LABELS[item.type]}${item.validAnswers ? ` (${[...item.validAnswers].join(', ')})` : ''}`,
+          item.reason || '',
+          item.documentRef || '',
+        ]),
+      headStyles: { fillColor: [146, 64, 14], textColor: 255, fontStyle: 'bold', fontSize: 7.5 },
+      bodyStyles: { fontSize: 7.2, cellPadding: 1.8 },
+      columnStyles: { 0: { halign: 'center', cellWidth: 16 }, 1: { cellWidth: 26 }, 2: { cellWidth: 48 } },
+      margin: { left: 10, right: 10 },
+    })
+  }
+
   /** Hoja con todas las excepciones de pregunta del cálculo: qué se decidió, por qué y si se aplicó. */
   function addQuestionExceptionsSheet(workbook, exceptions = []) {
     if (!exceptions.length) return
@@ -172,11 +217,7 @@ export function useExport() {
     const header = sheet.addRow(['Clave', 'Tipo', 'Pregunta', 'Excepción', 'Respuestas válidas', 'Motivo', 'Documento de sustento', 'Estado'])
     styleHeaderRow(header, 'FF92400E')
 
-    const typeLabels = {
-      ANULADA_OTORGAR: 'Anulada: el punto es para todos',
-      ANULADA_EXCLUIR: 'Anulada: no cuenta para nadie',
-      CLAVE_MULTIPLE: 'Varias respuestas válidas',
-    }
+    const typeLabels = EXCEPTION_TYPE_LABELS
     const statusLabels = { applied: 'Aplicada', outdated: 'Sin efecto: la clave cambió', orphan: 'Sin efecto: no hay clave', invalid: 'Inválida' }
     exceptions.forEach((item) => {
       sheet.addRow([
@@ -923,6 +964,7 @@ export function useExport() {
             doc.text(`Generado el ${date}`, pageW - 10, pageH - 7, { align: 'right' })
           },
         })
+        drawAppliedExceptionsPdf(doc, autoTable, areaSummary?.questionExceptions)
 
         return
       }
@@ -979,6 +1021,7 @@ export function useExport() {
         },
         margin: { left: 8, right: 8 },
       })
+      drawAppliedExceptionsPdf(doc, autoTable, areaSummary?.questionExceptions)
     })
 
     doc.save(buildFilename(isReal ? 'resultados' : 'simulacro-ranking', convocatoriaName, options.area || 'todas', 'pdf'))
@@ -1111,6 +1154,7 @@ export function useExport() {
           doc.text(`Generado el ${date}`, pageW - 10, pageH - 7, { align: 'right' })
         },
       })
+      drawAppliedExceptionsPdf(doc, autoTable, summary?.questionExceptions)
     })
 
     doc.save(buildFilename('simulacro-ranking-todo', convocatoriaName, 'todas', 'pdf'))

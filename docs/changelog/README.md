@@ -19,5 +19,6 @@ Registro de cambios por fecha. Cada entrada explica el problema, la causa, los c
 | 2026-12-10 | [Vista previa por area](2026-12-10-vista-previa-por-area.md) | Hojas sin alumno: cada sugerido se califica con su area y sus excepciones; Deshacer siempre disponible. |
 | 2026-12-10 | [Preflight: postulantes sin area](2026-12-10-preflight-sin-area.md) | Aviso con los DNI de los postulantes sin area en el simulacro por areas. |
 | 2026-12-10 | [Exportar el area completa](2026-12-10-exportar-area-completa.md) | Excel y PDF del area ignoran la busqueda y los filtros de pantalla. |
+| 2026-12-10 | [PDF con excepciones y detalle con DNI corregido](2026-12-10-pdf-excepciones-detalle-dni.md) | Tabla de excepciones aplicadas en los PDF; marca de DNI corregido en el detalle del alumno. |
 
 Otros documentos nacidos de este trabajo: [Reglas de calificacion](../reglas-de-calificacion.md) y [Integracion de ramas](../integracion-ramas.md).

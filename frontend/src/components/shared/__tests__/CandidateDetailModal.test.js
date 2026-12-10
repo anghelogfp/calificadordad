@@ -100,6 +100,17 @@ describe('CandidateDetailModal', () => {
     expect(cells(tableRows()[4])[5]).toBe('+10.000')
   })
 
+  it('marca el DNI corregido con el DNI que traía la hoja', () => {
+    const data = engineRow(KEY)
+    mountModal({ ...data, row: { ...data.row, dniCorregido: true, dniOriginal: '11111117' } })
+    expect(document.body.querySelector('.cdm-field__note').textContent).toContain('Corregido · la hoja decía 11111117')
+  })
+
+  it('sin corrección no muestra la marca', () => {
+    mountModal(engineRow(KEY))
+    expect(document.body.querySelector('.cdm-field__note')).toBeNull()
+  })
+
   it('sin excepciones no muestra "Anuladas"', () => {
     const wrapper = mountModal(engineRow(KEY))
     expect(statsText()).not.toContain('Anuladas')

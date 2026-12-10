@@ -79,3 +79,52 @@ describe('PDF de resultados y la marca de DNI corregido', () => {
     expect(dniCells()).toContain('63737500 (corregido)')
   })
 })
+
+describe('PDF de resultados y las excepciones de pregunta', () => {
+  const exceptions = [
+    { area: '', tipo: 'P', questionNumber: 12, type: 'ANULADA_OTORGAR', validAnswers: '', reason: 'Mal formulada', documentRef: 'Acta 3', status: 'applied' },
+    { area: '', tipo: 'P', questionNumber: 5, type: 'CLAVE_MULTIPLE', validAnswers: 'BD', reason: 'Dos correctas', documentRef: 'Acta 3', status: 'applied' },
+    { area: '', tipo: 'P', questionNumber: 30, type: 'ANULADA_EXCLUIR', validAnswers: '', reason: 'Clave anterior', documentRef: '', status: 'outdated' },
+  ]
+  const exceptionTable = () => autoTableCalls.find((call) => call.head?.[0]?.[0] === 'Pregunta')
+
+  it('lista bajo el ranking solo las excepciones aplicadas, ordenadas por pregunta', async () => {
+    await useExport().exportScoresToPdf(
+      [row(1, '11111111')],
+      { statsByArea: new Map() },
+      'Simulacro',
+      { processType: 'simulacro', area: 'General', areaSummary: { ...summary, questionExceptions: exceptions } },
+    )
+
+    expect(exceptionTable().body).toEqual([
+      [5, 'General P', 'Varias respuestas válidas (B, D)', 'Dos correctas', 'Acta 3'],
+      [12, 'General P', 'Anulada: el punto es para todos', 'Mal formulada', 'Acta 3'],
+    ])
+  })
+
+  it('no agrega la tabla si no hay excepciones aplicadas', async () => {
+    await useExport().exportScoresToPdf(
+      [row(1, '11111111')],
+      { statsByArea: new Map() },
+      'Simulacro',
+      { processType: 'simulacro', area: 'General', areaSummary: { ...summary, questionExceptions: [exceptions[2]] } },
+    )
+
+    expect(exceptionTable()).toBeUndefined()
+  })
+
+  it('en el PDF de todo el simulacro las muestra en cada área', async () => {
+    await useExport().exportSimulacroAreasToPdf(
+      {
+        Sociales: { summary: { ...summary, questionExceptions: [{ ...exceptions[0], area: 'Sociales' }] }, results: [row(1, '11111111')] },
+        Ingeniería: { summary, results: [row(1, '22222222')] },
+      },
+      'Simulacro',
+      { statsByArea: new Map() },
+    )
+
+    const tables = autoTableCalls.filter((call) => call.head?.[0]?.[0] === 'Pregunta')
+    expect(tables).toHaveLength(1)
+    expect(tables[0].body[0].slice(0, 2)).toEqual([12, 'SOCIALES P'])
+  })
+})
