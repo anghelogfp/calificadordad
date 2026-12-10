@@ -159,6 +159,23 @@ class UserScopedDataTests(TestCase):
         list_response = self.client.get('/api/candidatos/')
         self.assertEqual([row['id'] for row in list_response.data], ['b-cand'])
 
+    def test_candidate_bulk_replace_accepts_full_cepreuna_registry(self):
+        """Padrón real ~5,555 inscritos: supera el límite por defecto de Django (2.5 MB)."""
+        import json
+        rows = []
+        for i in range(5555):
+            row = official_candidate_payload()
+            row['id'] = f'cand-{i}'
+            row['dni'] = str(70000000 + i)
+            rows.append(row)
+        self.assertGreater(len(json.dumps({'rows': rows})), 2621440)
+
+        self.authenticate(self.user_a)
+        response = self.client.post('/api/candidatos/bulk_replace/', {'rows': rows}, format='json')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Candidato.objects.filter(created_by=self.user_a).count(), 5555)
+
     def test_candidate_bulk_replace_preserves_official_registry_fields(self):
         self.authenticate(self.user_a)
         response = self.client.post(

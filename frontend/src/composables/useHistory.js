@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { apiFetch } from '@/utils/apiFetch'
+import { buildProcessPayload } from '@/utils/processPayload'
 
 export function useHistory() {
   const historyList = ref([])
@@ -34,13 +35,7 @@ export function useHistory() {
     try {
       const res = await apiFetch('/procesos/', {
         method: 'POST',
-        body: JSON.stringify({
-          local_id: process.id,
-          name: customName || process.name,
-          type: process.type || 'simulacro',
-          simulacroScope: process.simulacroScope || '',
-          areas: process.areas,
-        }),
+        body: JSON.stringify(buildProcessPayload(process, customName)),
       })
       if (!res.ok) throw new Error('No se pudo guardar el proceso.')
       await fetchHistory()

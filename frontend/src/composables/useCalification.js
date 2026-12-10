@@ -2,6 +2,7 @@ import { ref, shallowRef, computed, watch } from 'vue'
 import { useStorage, watchDebounced } from '@vueuse/core'
 import { STORAGE_KEYS, ANSWER_KEY_AREAS, DEFAULT_DAT_FORMAT } from '@/constants'
 import { apiFetch } from '@/utils/apiFetch'
+import { buildProcessPayload } from '@/utils/processPayload'
 import { useToast } from '@/composables/useToast'
 import {
   normalize,
@@ -941,13 +942,7 @@ export function useCalification(
     try {
       const res = await apiFetch('/procesos/', {
         method: 'POST',
-        body: JSON.stringify({
-          local_id: proceso.id,
-          name: proceso.name,
-          type: proceso.type || 'simulacro',
-          simulacroScope: proceso.simulacroScope || '',
-          areas: proceso.areas,
-        }),
+        body: JSON.stringify(buildProcessPayload(proceso)),
       })
       if (!res.ok) throw new Error()
     } catch {

@@ -92,6 +92,32 @@ class ProcessIsolationTests(TestCase):
         self.user_b = User.objects.create_user('user-b', password='test-pass-123')
         self.client = APIClient()
 
+    def test_full_three_area_simulacro_is_saved(self):
+        """Simulacro por áreas con 6,000 calificados (margen sobre 5,555): el cuerpo supera 2.5 MB."""
+        import json
+        areas = {}
+        for area in ('Sociales', 'Ingenierías', 'Biomédicas'):
+            base = area_payload()['results'][0]
+            results = [
+                {
+                    **base, 'dni': str(70000000 + i), 'area': area, 'position': i + 1, 'litho': str(100000 + i),
+                    'paterno': 'MAMANI', 'materno': 'QUISPE', 'nombres': 'JUAN CARLOS ALBERTO',
+                    'programa': 'INGENIERIA DE SISTEMAS',
+                }
+                for i in range(2000)
+            ]
+            areas[area] = area_payload(results=results)
+        payload = process_payload(local_id='cepreuna', areas=areas)
+        self.assertGreater(len(json.dumps(payload)), 2621440)
+
+        self.client.force_authenticate(self.user_a)
+        response = self.client.post('/api/procesos/', payload, format='json')
+
+        self.assertEqual(response.status_code, 201)
+        proceso = ProcesoCalificacion.objects.get(created_by=self.user_a, local_id='cepreuna')
+        self.assertEqual(proceso.areas.count(), 3)
+        self.assertEqual(sum(a.resultados.count() for a in proceso.areas.all()), 6000)
+
     def test_same_local_id_is_isolated_per_user(self):
         self.client.force_authenticate(self.user_a)
         self.assertEqual(self.client.post('/api/procesos/', process_payload(), format='json').status_code, 201)
