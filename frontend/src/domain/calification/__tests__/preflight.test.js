@@ -94,6 +94,42 @@ describe('buildCalificationPreflight', () => {
     expect(items.unlinked.value).toBe(1)
   })
 
+  it('en simulacro por áreas advierte de los postulantes sin área, que no entrarían a ninguna área', () => {
+    const archiveRows = [
+      { dni: '12345678', area: 'Ingeniería', programa: 'Civil' },
+      ...Array.from({ length: 7 }, (_, i) => ({ dni: String(70000000 + i), area: '', programa: '' })),
+    ]
+    const preflight = buildCalificationPreflight(makeBaseInput({ archiveRows }))
+    const items = byKey(preflight)
+
+    expect(preflight.hasBlockers).toBe(false)
+    expect(preflight.hasWarnings).toBe(true)
+    expect(items.candidates.value).toBe(1)
+    expect(items.missingArea).toMatchObject({ value: 7, status: 'warn' })
+    expect(items.missingArea.detail).toContain('70000000, 70000001, 70000002, 70000003, 70000004 y 2 más')
+    expect(items.missingArea.detail).toContain('Paso 1')
+  })
+
+  it('el aviso de postulantes sin área aparece en cualquier área que se valide', () => {
+    const archiveRows = [
+      { dni: '12345678', area: 'Ingeniería', programa: 'Civil' },
+      { dni: '22222222', area: 'Sociales', programa: 'Derecho' },
+      { dni: '33333333', area: ' ', programa: '' },
+    ]
+    const preflight = buildCalificationPreflight(makeBaseInput({ area: 'Sociales', archiveRows }))
+    expect(byKey(preflight).missingArea).toMatchObject({ value: 1, status: 'warn' })
+  })
+
+  it('en simulacro general no hay aviso de área', () => {
+    const archiveRows = [{ dni: '12345678', area: '', programa: '' }]
+    const preflight = buildCalificationPreflight(makeBaseInput({
+      simulacroScope: 'general',
+      archiveRows,
+      answerKeyRows: [{ area: '', tipo: 'P', answers: makeAnswers('A') }],
+    }))
+    expect(byKey(preflight).missingArea).toBeUndefined()
+  })
+
   it('usa candidatos sin área como fallback solo en simulacro por áreas', () => {
     const preflight = buildCalificationPreflight(makeBaseInput({
       archiveRows: [

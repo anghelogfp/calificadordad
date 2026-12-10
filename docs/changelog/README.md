@@ -17,5 +17,6 @@ Registro de cambios por fecha. Cada entrada explica el problema, la causa, los c
 | 2026-12-10 | [Historial y padron con volumen CEPREUNA](2026-12-10-historial-volumen-cepreuna.md) | El historial envia solo lo que guarda el backend (~63 MB a ~2.6 MB); pruebas con 5,555 inscritos. |
 | 2026-12-10 | [Avisos de guardado en el servidor](2026-12-10-avisos-guardado-servidor.md) | Error visible cuando padron, identificadores, respuestas, claves, configuracion, correcciones o excepciones no se leen o guardan. |
 | 2026-12-10 | [Vista previa por area](2026-12-10-vista-previa-por-area.md) | Hojas sin alumno: cada sugerido se califica con su area y sus excepciones; Deshacer siempre disponible. |
+| 2026-12-10 | [Preflight: postulantes sin area](2026-12-10-preflight-sin-area.md) | Aviso con los DNI de los postulantes sin area en el simulacro por areas. |
 
 Otros documentos nacidos de este trabajo: [Reglas de calificacion](../reglas-de-calificacion.md) y [Integracion de ramas](../integracion-ramas.md).

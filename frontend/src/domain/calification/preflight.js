@@ -114,13 +114,20 @@ export function buildCalificationPreflight({
     })
   }
 
-  if (isRealProcess && unassignedCandidates.length > 0) {
+  // Sin área en el padrón, fuera del caso de respaldo: no entran al cálculo de ninguna área
+  // ni aparecen como no calificados. Se avisa con sus DNI para corregir el padrón (Paso 1).
+  if (!isGeneralSimulacro && !usingFallback && unassignedCandidates.length > 0) {
+    const sample = unassignedCandidates
+      .slice(0, 5)
+      .map(c => stripDigits(c.dni) || [c.paterno, c.nombres].filter(Boolean).join(' ') || 'sin DNI')
+    const more = unassignedCandidates.length > sample.length ? ` y ${unassignedCandidates.length - sample.length} más` : ''
     items.push({
       key: 'missingArea',
       label: 'Postulantes sin área',
       value: unassignedCandidates.length,
       status: 'warn',
-      detail: 'Estos postulantes no entrarán al cálculo del área hasta corregir el padrón.',
+      detail: `${unassignedCandidates.length} postulante(s) sin área en el padrón no se calificarán en ninguna área `
+        + `ni aparecerán como no calificados hasta asignarles su área en el Paso 1: ${sample.join(', ')}${more}.`,
     })
   }
 
